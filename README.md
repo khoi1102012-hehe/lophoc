@@ -16,6 +16,7 @@ Bài giảng tương tác, chọn bài ở góc trên hoặc mở thẳng bằng
 - `teacher.js`: cô giáo đi lại, viết bảng, vẽ hình, chỉ bảng
 - `voice.js`: hiểu câu trả lời bằng giọng nói
 - `app.js`: điều khiển bài giảng, camera, nhắc nhở
+- `nghe/`: AI nghe tiếng Việt chạy trên máy. Các file mô hình lớn chỉ nằm ở bản trên claude.ai, nguồn ghi trong `nghe/LICENSES.md`
 - `vision/`: thư viện và mô hình MediaPipe của Google (giấy phép Apache 2.0)
 
 Chạy thử trên máy: `python3 -m http.server`, rồi mở `http://localhost:8000`.

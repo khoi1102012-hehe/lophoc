@@ -11,23 +11,30 @@ const NAM=/\bAn\b|nam ?minh|\bmale/i,NU=/ho[aà]i ?my|linh|female|google/i;
 let giong='';try{giong=localStorage.giongco||''}catch{}
 const mayVi=()=>(window.speechSynthesis?.getVoices()||[]).filter(v=>/^vi/i.test(v.lang)).sort((a,b)=>NU.test(b.name)-NU.test(a.name)||NAM.test(a.name)-NAM.test(b.name));
 const viVoice=()=>mayVi().find(v=>'m:'+v.name===giong)||mayVi()[0];
+// Tốc độ nói: [tên, tốc độ giọng, nghỉ giữa hai câu (ms)]
+const TOC=[['Nói rất chậm',.7,1700],['Nói chậm',.82,1100],['Nói vừa',1,500],['Nói nhanh',1.2,250]];
+let toc=1;try{toc=TOC[localStorage.tocco]?+localStorage.tocco:1}catch{}
+function datToc(i){toc=Math.max(0,Math.min(TOC.length-1,i));$('toc').value=toc;try{localStorage.tocco=toc}catch{}}
+$('toc').replaceChildren(...TOC.map((t,i)=>new Option(t[0],i)));$('toc').value=toc;
+$('toc').onchange=e=>{datToc(+e.target.value);if(playing)playSegs()};
 const dungMay=()=>giong.startsWith('m:')&&!!viVoice();
 function veGiong(){const o=[...(tts?[['airy','Giọng Claude 1'],['glassy','Giọng Claude 2'],['buttery','Giọng Claude 3'],['rounded','Giọng Claude 4']].map(([v,t])=>['c:'+v,t]):[]),...mayVi().map(v=>['m:'+v.name,'Máy: '+v.name.replace(/^Microsoft /,'').replace(/ - .*/,'')+(NAM.test(v.name)?' (nâng tông)':'')])];
   $('giong').hidden=o.length<1;$('giong').replaceChildren(...o.map(([v,t])=>new Option(t,v)));if(o.some(x=>x[0]===giong))$('giong').value=giong}
 window.speechSynthesis?.addEventListener?.('voiceschanged',()=>veGiong());
 function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();lanNoi++;if(tieng){tieng=false;tiengTat=Date.now()}CO.talk(false)}
 async function speak(text){
-  const quiet=()=>wait(Math.max(2200,text.length*60)),lan=++lanNoi;
+  const quiet=()=>wait(Math.max(2200,text.length*60/TOC[toc][1])),lan=++lanNoi;
   CO.talk(true);
   try{
     if(!voiceOn)await quiet();
-    else if(tts&&!mic.mode&&!dungMay()){tieng=true;try{await tts.speak(text.slice(0,1900),{voice:giong.startsWith('c:')?giong.slice(2):'airy'})}catch(e){if(e?.code==='not_granted')tts=null;if(lan===lanNoi){tieng=false;await quiet()}}}
-    else if(viVoice()){tieng=true;await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.pitch=NAM.test(u.voice.name)?1.55:1.1;u.onend=u.onerror=r;speechSynthesis.speak(u)})}
+    else if(tts&&!dungMay()){tieng=true;try{await tts.speak(text.slice(0,1900),{voice:giong.startsWith('c:')?giong.slice(2):'airy',rate:TOC[toc][1]})}catch(e){if(e?.code==='not_granted')tts=null;if(lan===lanNoi){tieng=false;await quiet()}}}
+    else if(viVoice()){tieng=true;await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.rate=TOC[toc][1];u.pitch=NAM.test(u.voice.name)?1.55:1.1;u.onend=u.onerror=r;speechSynthesis.speak(u)})}
     else await quiet();
   }finally{if(lan===lanNoi){CO.talk(false);if(tieng){tieng=false;tiengTat=Date.now()}}}
 }
 // ---------- bảng và lời cô ----------
-function say(t,warn){$('txt').textContent=t;$('say').classList.toggle('warn',!!warn)}
+let coNoi=[];
+function say(t,warn){coNoi=[...coNoi.slice(-2),t];$('txt').textContent=t;$('say').classList.toggle('warn',!!warn)}
 function chalk(h){const p=document.createElement('p');p.innerHTML=h;$('lines').append(p);return p}
 function acts(a,h=null){hoi=h;$('act').replaceChildren(...a.map(x=>{if(x instanceof Node)return x;const b=document.createElement('button');b.textContent=x[0];b.onclick=x[1];if(x[2])b.className='go';return b}))}
 function dots(){$('dots').innerHTML=LESSON.map((s,i)=>`<button class="${i===step?'now':i<step?'done':''}" title="${s.t}" aria-label="Phần ${i+1}: ${s.t}"></button>`).join('');[...$('dots').children].forEach((b,i)=>b.onclick=()=>go(i))}
@@ -45,7 +52,7 @@ async function playSegs(){
     const [h,s,c]=list[seg];
     const n=$('lines').children.length<=seg+base,p=n?chalk(h):$('lines').children[seg+base];
     say(s);CO.mood('');await Promise.all([speak(s),CO.perform(p,n,c,()=>me===run)]);if(me!==run)return;
-    seg++;await wait(350);if(me!==run)return;
+    seg++;await wait(TOC[toc][2]);if(me!==run)return;
   }
   const f=after;after=null;setPlay(false);f?.();if(mic.mode==='ranh')nghe('Đang nghe. '+goiY());
 }
@@ -78,7 +85,7 @@ function quiz(){
     acts([f],'so');if(!mic.mode)$('ax').focus({preventScroll:true});
   }
 }
-function tell(t){say(t);const me=++run;hush();speak(t).then(()=>{if(me===run)hush()})}
+function tell(t){say(t);const me=++run;hush();return speak(t).then(()=>{if(me===run){hush();return true}})}
 function mark(ok,ans){
   const s=LESSON[step];lastInput=Date.now();CO.mood(ok?'cheer':'ask',ok?2400:1e9);CO.clear();
   if(s.done&&(ok||tries))CO.draw(s.done,()=>true).then(()=>CO.clear());
@@ -98,25 +105,29 @@ function finish(){
 // ---------- hỏi cô (Claude) ----------
 const chat=[];let asking=false;
 function bubble(t,me){const p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('log').append(p);$('log').scrollTop=1e6;return p}
-async function askTeacher(q,then){
+async function askTeacher(q,then,hien){
   if(asking)return;
   const resume=playing;if(playing)pause();
-  bubble(q,1);
-  if(!sample){bubble('Cô chưa kết nối được để trả lời. Phần Hỏi cô chỉ chạy khi em mở bài này trên claude.ai bằng đúng tài khoản của em.');then?.();return}
-  asking=true;$('send').disabled=true;const p=bubble('Cô đang nghĩ…');
+  bubble(hien||q,1);
+  if(!sample){if(hien){bubble('Cô giảng lại phần này nhé.');go(step);return}bubble('Cô chưa kết nối được để trả lời. Phần Hỏi cô chỉ chạy khi em mở bài này trên claude.ai bằng đúng tài khoản của em.');then?.();return}
+  let noi;asking=true;$('send').disabled=true;const p=bubble('Cô đang nghĩ…');
   const s=LESSON[step],strip=h=>h.replace(/<\/span><span>/g,' ; ').replace(/<[^>]+>/g,'');
   chat.push({role:'user',content:q});
-  const ctx=`Bạn là cô giáo dạy Toán lớp 9 ở Việt Nam, xưng "cô", gọi học sinh là "em". Học sinh học yếu, cần lời giải thích thật dễ, từng bước ngắn, ấm áp. Trả lời tối đa 120 chữ, tiếng Việt, chữ thường, không Markdown, không LaTeX. Tự kiểm tra phép tính trước khi trả lời. Với câu em chưa trả lời xong, gợi ý chứ đừng cho ngay đáp án. Nếu hỏi lạc đề, trả lời một câu rồi kéo về bài.\nĐang học phần "${s.t}". Trên bảng: ${[...s.segs,...(s.ask?[s.ask]:[])].map(x=>strip(x[0])).join(' | ')}.`;
+  const ctx=`Bạn là cô giáo dạy Toán lớp 9 ở Việt Nam, xưng "cô", gọi học sinh là "em". Học sinh học yếu, cần lời giải thích thật dễ, từng bước ngắn, ấm áp. Trả lời tối đa 120 chữ, tiếng Việt, chữ thường, không Markdown, không LaTeX. Tự kiểm tra phép tính trước khi trả lời. Với câu em chưa trả lời xong, gợi ý chứ đừng cho ngay đáp án. Nếu hỏi lạc đề, trả lời một câu rồi kéo về bài.\nĐang học phần "${s.t}". Trên bảng: ${[...s.segs,...(s.ask?[s.ask]:[])].map(x=>strip(x[0])).join(' | ')}.`+(resume?`\nCô đang giảng dở câu: "${list[seg]?.[1]||''}". Em vừa nói chen vào, trả lời đúng chỗ đó.`:'');
   const h=chat.slice(-8);while(h[0].role!=='user')h.shift();
   const msgs=h.map((m,i)=>i?m:{role:'user',content:ctx+'\n\nHọc sinh: '+m.content});
   try{
     const r=await sample(msgs,{cache:false,onText:({text})=>{p.textContent=text;$('log').scrollTop=1e6}});
     p.textContent=r.text;chat.push({role:'assistant',content:r.text});
-    tell(r.text);
+    noi=tell(r.text);
   }catch(e){chat.pop();p.textContent=e?.code==='rate_limited'?'Cô đang bận, em đợi một phút rồi hỏi lại nhé.':'Cô chưa trả lời được. Em thử hỏi lại nhé.'}
   asking=false;$('send').disabled=false;lastInput=Date.now();
   if(then)then();
-  else if(resume)acts([['Học tiếp',playSegs,1]]);
+  else if(resume||(after&&!playing)){acts([['Học tiếp',playSegs,1]]);
+    // mic đang mở: trả lời xong, đợi em một chút rồi cô tự giảng tiếp
+    if(noi&&mic.mode==='ranh'){const me=run;noi.then(async ok=>{if(!ok)return;nghe('Còn khó thì em nói luôn. Không thì cô giảng tiếp nhé.');
+      for(let i=0;i<9;i++){await wait(500);if(me!==run||asking||doiHoi)return;if(mic.ban)i=0}
+      if(after&&!playing&&!nudged)playSegs()})}}
 }
 $('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q||asking)return;$('q').value='';askTeacher(q)};
 
@@ -222,30 +233,37 @@ function open(){
   const o=store.get();step=Math.min(o.step|0,LESSON.length-1);score=o.score||{};setPlay(false);
   dots();head(true);LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
   say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
-  acts([['Học có camera',async()=>{if(stream){go(step);return}acts([]);say('Em bấm Cho phép camera, rồi đợi cô tải phần theo dõi một chút.');const ok=await camOn();if(ok)go(step);else{say('Chưa bật được camera. Em xem hướng dẫn ở khung camera, hoặc cứ học không camera trước.');acts([['Thử lại camera',()=>camOn().then(o=>o&&go(step))],['Học không camera',()=>go(step),1]])}},1],['Học không camera',()=>go(step)]]);
+  acts([['Học có camera',async()=>{if(stream){tuMic();go(step);return}acts([]);say('Em bấm Cho phép camera, rồi đợi cô tải phần theo dõi một chút.');const ok=await camOn();if(ok){tuMic();go(step)}else{say('Chưa bật được camera. Em xem hướng dẫn ở khung camera, hoặc cứ học không camera trước.');acts([['Thử lại camera',()=>camOn().then(o=>o&&(tuMic(),go(step)))],['Học không camera',()=>{tuMic();go(step)},1]])}},1],['Học không camera',()=>{tuMic();go(step)}]]);
 }
 $('pickl').innerHTML=LESSONS.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
 $('pickl').onchange=e=>location.hash=e.target.value;
 addEventListener('hashchange',open);open();
 // ---------- trả lời bằng giọng nói ----------
-const nghe=t=>$('nghe').textContent=t,goiY=()=>({hieu:'Em nói: "hiểu rồi" hoặc "chưa hiểu".',chon:'Em đọc đáp án, hoặc nói "đáp án một", "đáp án hai".',so:`Em nói, ví dụ: "${(LESSON[step].f||['x','y']).join(' bằng 5, ')} bằng 7".`})[hoi]||(playing?'Cần gì thì gọi "cô ơi" rồi hỏi luôn.':'Em nói "tiếp tục", hoặc hỏi cô điều em muốn.');
+const nghe=t=>$('nghe').textContent=t,goiY=()=>({hieu:'Em nói: "hiểu rồi" hoặc "chưa hiểu".',chon:'Em nói "đáp án một", "đáp án hai", hoặc đọc đáp án.',so:`Em nói, ví dụ: "${(LESSON[step].f||['x','y']).join(' bằng 5, ')} bằng 7".`})[hoi]||(playing?'Thấy khó chỗ nào, em cứ nói luôn.':'Em nói "tiếp tục", hoặc hỏi cô điều em muốn.');
 let doiHoi=false,cham=0;
 // Hiểu một câu học sinh vừa nói. Trả về true nếu đã làm gì đó.
-function hieuLoi(cau,mot){
+const KHO=/khó|(chưa|không|chả|chẳng|hổng) (hiểu|rõ|biết|kịp)|rối quá/;
+const HOI=/(^| )(chậm|sao|gì|nào|đâu|hả|mấy|bao nhiêu|giải thích|ví dụ|giúp|nghĩa là|cô ơi|cô cho em|em hỏi|em muốn)( |$)/;
+// Mic có thể lọt tiếng cô: phần lớn chữ nghe được nằm trong câu cô vừa nói thì bỏ qua.
+function laTiengCo(text){const w=x=>x.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(Boolean),c=new Set(w(coNoi.join(' '))),t=w(text);return !t.length||t.filter(x=>c.has(x)).length/t.length>.65}
+function hieuLoi(cau,mot,hien){
   const t=cau.normalize('NFC').toLowerCase().replace(/[.,!?…]/g,' ').replace(/\s+/g,' ').trim(),co=r=>r.test(t),nut=$('act').querySelector('.go');
-  if(!t)return false;lastInput=Date.now();nghe('Cô nghe: "'+cau.trim()+'"');
+  if(!t)return false;lastInput=Date.now();nghe('Cô nghe: "'+(hien||cau).trim()+'"');
   const bam=b=>{b.click();return true};
   if(nudged)return bam(nut);
   if(cham){clearTimeout(cham);cham=0;if(co(/^(không|sai|nhầm|chưa|khoan)/)&&!NGHE.so(cau).length){say('Ừ, em nói lại nhé.');$('ax').value=$('ay').value='';return true}if(co(/^(đúng|ừ|vâng|dạ|rồi|ok|chấm)/))return bam(nut)}
+  if(co(/chậm (thôi|lại|hơn|chút|đi)|nhanh quá|nói chậm|nghe không kịp|không kịp/)){const het=toc===0;datToc(toc-1);nghe(het?'Cô đang nói chậm nhất rồi. Em nói "nghe lại" nếu chưa kịp nhé.':'Cô nói chậm lại nhé. ('+TOC[toc][0]+')');if(playing)playSegs();return true}
   const goi=t.match(/cô ơi(.*)/);
   if(goi||doiHoi){const h=(goi?goi[1]:t).trim();doiHoi=false;
     if(goi&&h.split(' ').length<2){if(playing)pause();tell('Cô nghe đây, em hỏi đi.');if(after)acts([['Học tiếp',playSegs,1]]);doiHoi=true;return true}
     if(!/^(tiếp|dừng|nghe lại|hiểu|chưa hiểu)/.test(h)){askTeacher(h);return true}}
   if(co(/dừng lại|tạm dừng|dừng đã|khoan đã/)){if(playing){pause();say('Cô dừng rồi. Em nói "tiếp tục" khi sẵn sàng nhé.')}return true}
   if(co(/nghe lại|nói lại|nhắc lại|đọc lại/)){nudged=null;go(step);return true}
-  if(playing)return false;
+  if(started&&hoi!=='hieu'&&co(KHO)){const d=(playing?list[seg]?.[1]:coNoi.at(-1))||'';
+    askTeacher(`${cau.trim()}. Em thấy khó ở đoạn: "${d}". Cô giảng lại chỗ đó dễ hơn giúp em.`,null,(hien||cau).trim());return true}
+  if(playing){if(t.split(' ').length>=3&&co(HOI)){askTeacher(cau.trim());return true}return false}
   if(!started){if(co(/không/)||!nut)return bam($('act').lastChild);if(co(/bắt đầu|học|có camera|rồi/))return bam(nut);return false}
-  if(hoi==='hieu'){const b=$('act').children;if(co(/(chưa|không|chả|hổng) (hiểu|rõ|biết)|khó hiểu|giảng lại|^chưa/))return bam(b[1]);if(co(/hiểu|rồi|tiếp|^(dạ|vâng|có|ok)/))return bam(b[0])}
+  if(hoi==='hieu'){const b=$('act').children;if(co(/(chưa|không|chả|hổng) (hiểu|rõ|biết)|khó|giảng lại|^chưa/))return bam(b[1]);if(co(/hiểu|rồi|tiếp|^(dạ|vâng|có|ok)/))return bam(b[0])}
   else if(hoi&&co(/gợi ý/)){tell(LESSON[step].hint);return true}
   else if(hoi==='chon'){const k=NGHE.chon(cau,LESSON[step].pick);if(k>=0)return bam($('act').children[k])}
   else if(hoi==='so'){const n=LESSON[step].f||['x','y'],v=NGHE.dien(cau,n),o=[$('ax'),$('ay')];
@@ -256,44 +274,87 @@ function hieuLoi(cau,mot){
   else if(nut&&co(/tiếp|hiểu|rồi|xong|^(dạ|vâng|ok|có)/))return bam(nut);
   if(co(/tiếp tục|học tiếp/)&&after){playSegs();return true}
   if(t.split(' ').length>=3&&(mot||co(/sao|gì|nào|không hiểu|chưa hiểu|giải thích|giúp|làm thế|bao nhiêu/))){askTeacher(cau.trim());return true}
-  nghe(`Cô nghe "${cau.trim()}" mà chưa rõ ý. ${goiY()}`);return false;
+  nghe(`Cô nghe "${(hien||cau).trim()}" mà chưa rõ ý. ${goiY()}`);return false;
 }
 // Gom các mẩu chữ tới khi em ngừng nói một chút rồi mới hiểu cả câu.
 let gom='',hen=0;
 function chuMoi(text,xong){
   if(!mic.mode)return;
-  if(mic.mode==='ranh'&&(tieng||Date.now()-tiengTat<700)&&!/cô ơi|dừng lại|khoan đã/i.test(text))return;// tiếng cô lọt vào mic
+  if(mic.mode==='ranh'&&(tieng||Date.now()-tiengTat<700)&&(laTiengCo(text)||!(/dừng lại|khoan đã/i.test(text)||KHO.test(text)||HOI.test(text))))return;// tiếng cô lọt vào mic
   if(!xong){if(text.trim()){nghe('Đang nghe: '+(gom+' '+text).trim());clearTimeout(hen);if(gom)hen=setTimeout(hetCau,1600)}return}
   gom=(gom+' '+text).trim();clearTimeout(hen);hen=setTimeout(hetCau,900);
 }
 function hetCau(){const c=gom;gom='';clearTimeout(hen);if(!c||!mic.mode)return;
   if(mic.mode==='cau'){tatMic(true).then(()=>{mic.mode=null;veMic();const r=hieuLoi(c,true);if(!r&&phatLai){phatLai=false;playSegs()}phatLai=false})}else hieuLoi(c)}
 let phatLai=false,hetGio=0;
-function veMic(){const r=mic.mode==='ranh';$('ranh').textContent='Rảnh tay: '+(r?'bật':'tắt');$('ranh').setAttribute('aria-pressed',r);$('mot').hidden=!mic.ro||r;$('ranh').hidden=!mic.ro;$('mot').textContent=mic.mode==='cau'?'Đang nghe… bấm để dừng':'Nói một câu (phím cách)';$('nghe').classList.toggle('on',!!mic.mode);if(!mic.mode)$('nghe').textContent=''}
+function veMic(){const r=mic.mode==='ranh';$('ranh').textContent='Mic luôn nghe: '+(r?'bật':'tắt');$('ranh').setAttribute('aria-pressed',r);$('mot').hidden=!mic.ro||r;$('ranh').hidden=!mic.ro;$('mot').textContent=mic.mode==='cau'?'Đang nghe… bấm để dừng':'Nói một câu (phím cách)';$('nghe').classList.toggle('on',!!mic.mode);if(!mic.mode)$('nghe').textContent=''}
 async function tatMic(giu){clearTimeout(hetGio);clearTimeout(hen);if(!giu)mic.mode=null;try{await mic.tat()}catch{}if(!giu){gom='';veMic()}}
 function batMic(mode){
   mic.mode=mode;gom='';hush();const p=mic.nghe();// phải gọi ngay trong cú bấm
   phatLai=mode==='cau'&&playing;if(phatLai)pause();else if(mode==='ranh'&&playing)playSegs();
-  veMic();nghe(goiY());
-  if(mode==='cau')hetGio=setTimeout(()=>{if(mic.mode==='cau'&&!gom){const l=phatLai;phatLai=false;tatMic().then(()=>{nghe('Cô chưa nghe thấy gì. Em bấm rồi nói lại nhé.');if(l)playSegs()})}},9000);
-  p.catch(e=>{const m=mic.mode;clearTimeout(hetGio);mic.mode=null;if(['unavailable','not_granted'].includes(e?.code))mic.ro=false;veMic();
-    nghe(e?.code==='not_granted'?'Mic chưa được phép. Em bật lại trong phần quyền của trang nhé.':e?.code==='unavailable'?'Mic ở đây chưa nghe được tiếng Việt. Em bấm nút như cũ nhé.':'Mic chưa bật được. Em thử lại nhé.');if(m==='cau'&&phatLai){phatLai=false;playSegs()}});
+  veMic();nghe('Đang mở mic…');
+  const demGio=()=>{if(mode==='cau'&&mic.mode==='cau')hetGio=setTimeout(()=>{if(mic.mode==='cau'&&!gom){const l=phatLai;phatLai=false;tatMic().then(()=>{nghe('Cô chưa nghe thấy gì. Em bấm rồi nói lại nhé.');if(l)playSegs()})}},9000)};
+  p.then(demGio).catch(e=>{const m=mic.mode;clearTimeout(hetGio);if(e?.code==='dung')return;mic.tat();mic.mode=null;if(['unavailable','not_granted'].includes(e?.code))mic.ro=false;veMic();
+    nghe(e?.code==='chuacho'?'Mic chưa được phép. Em chọn Cho phép, trang có thể tự tải lại, rồi bấm lại nút này nhé.':e?.code==='khongmic'?'Máy chưa có mic. Em cắm tai nghe có mic rồi thử lại nhé.':e?.code==='tai'?'Chưa tải được AI nghe tiếng Việt. Em thử lại nhé.':e?.code==='not_granted'?'Mic chưa được phép. Em bật lại trong phần quyền của trang nhé.':e?.code==='unavailable'?'Mic ở đây chưa nghe được tiếng Việt. Em bấm nút như cũ nhé.':'Mic chưa bật được. Em thử lại nhé.');if(m==='cau'&&phatLai){phatLai=false;playSegs()}});
 }
 $('mot').onclick=()=>mic.mode?tatMic():batMic('cau');
-$('ranh').onclick=()=>{if(mic.mode){const p=playing;tatMic().then(()=>{if(p&&playing)playSegs()})}else batMic('ranh')};
+// Vào bài là mic tự mở và nghe suốt, trừ khi em đã tắt. Chỉ khi AI nghe chạy ngay trên máy.
+function tuMic(){let tat='';try{tat=localStorage.mictu}catch{}if(mic.may&&!mic.mode&&tat!=='0')batMic('ranh')}
+$('ranh').onclick=()=>{try{localStorage.mictu=mic.mode?'0':'1'}catch{}if(mic.mode){const p=playing;tatMic().then(()=>{if(p&&playing)playSegs()})}else batMic('ranh')};
 addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||!mic.ro||mic.mode==='ranh'||e.target.closest?.('input,select,button,a,textarea'))return;e.preventDefault();$('mot').click()});
 setInterval(()=>{if(mic.mode==='ranh'&&!gom&&Date.now()-lastInput>7000)nghe('Đang nghe. '+goiY())},2500);
-// Trên claude.ai và trong app: Claude nghe giúp.
-function micClaude(d){
-  d.onPartial(({text})=>chuMoi(text,false));d.onFinal(({text})=>chuMoi(text,true));
-  d.onState(({state,reason})=>{if(state==='idle'&&mic.mode&&reason!=='stopped'){const m=mic.mode;mic.mode=null;veMic();nghe(reason==='hidden'?'Mic tắt vì em rời trang. Em bấm bật lại nhé.':'Mic đã tắt.');if(m==='ranh'&&playing)playSegs()}});
-  mic.nghe=()=>d.start({language:'vi'});mic.tat=()=>d.stop();mic.ro=true;veMic();
+// Trên claude.ai và trong app: AI nghe tiếng Việt chạy ngay trên máy (thư mục nghe/). Tiếng nói không gửi đi đâu.
+const CHUNG=[['cô ơi','cô ơi'],['dừng lại','dừng lại'],['nghe lại','nghe lại'],['cô nói lại đi','nghe lại']];
+const CHAM=['cô nói chậm thôi','nói chậm thôi cô','chậm lại','chậm lại cô ơi','cô nói nhanh quá','nhanh quá cô ơi','nhanh quá'].map(x=>[x,'chậm lại']);
+const CHEN=['khó quá','khó quá cô ơi','đoạn này khó quá','chỗ này khó quá','em chưa hiểu','em không hiểu','chưa hiểu','không hiểu','em chưa hiểu đoạn này','em chưa hiểu chỗ này','cô ơi em chưa hiểu'].map(x=>[x,x]);
+function cauCoThe(){
+  if(playing||(tieng&&!hoi))return[...CHUNG,...CHAM,...CHEN];
+  const c=[...CHUNG.slice(0,1),...CHUNG.slice(2),...CHAM,...(started&&hoi!=='hieu'?CHEN:[])],them=(y,...x)=>x.forEach(u=>c.push([u,y]));
+  if(nudged)them('tiếp tục','dạ','vâng ạ','em học tiếp đây','tiếp tục','rồi ạ');
+  else if(cham)them('đúng rồi','đúng','đúng rồi','vâng','chấm đi cô'),them('không phải','không phải','sai rồi','nhầm rồi');
+  else if(!started)them('có camera','học có camera','có camera'),them('không camera','học không camera','không camera');
+  else if(hoi==='hieu')them('hiểu rồi','hiểu rồi','em hiểu rồi','hiểu rồi ạ','dạ hiểu','rồi ạ','tiếp tục'),them('chưa hiểu','chưa hiểu','em chưa hiểu','em chưa hiểu lắm','không hiểu','giảng lại đi cô','khó quá','khó quá cô ơi','em thấy khó');
+  else if(hoi==='chon'){const so=['một','hai','ba'];(LESSON[step].noi||[]).forEach((n,i)=>them('đáp án '+so[i],'đáp án '+so[i],'câu '+so[i],'số '+so[i],...n,...n.map(x=>'chọn '+x)));them('gợi ý','gợi ý','gợi ý đi cô')}
+  else if(hoi==='so')them('gợi ý','gợi ý','gợi ý đi cô','em không biết');
+  else them('tiếp tục','tiếp tục','tiếp đi cô','học tiếp','hiểu rồi','em hiểu rồi','rồi ạ');
+  return c;
+}
+function micMay(){
+  if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext)return;
+  let w=null,san=null,ac=null,luong=null,so=0;const cho=new Map();
+  const nap=()=>san??=new Promise((ok,loi)=>{w=new Worker(new URL('nghe/worker.js',document.baseURI),{type:'module'});w.onerror=e=>loi(e);
+    w.onmessage=({data:m})=>{if(m.tai)nghe(`Đang tải AI nghe tiếng Việt: ${(m.tai/1e6).toFixed(0)}/34 MB (chỉ lần đầu)`);else if(m.san)ok();else if(m.id)cho.get(m.id)?.(m),cho.delete(m.id);else loi(Error(m.loi))};w.postMessage({nap:1})}).catch(e=>{san=null;w?.terminate();console.error('nghe',e);throw{code:'tai'}});
+  async function hieuAm(am){
+    const id=++so,luc=tieng,dang=playing,h=hoi;nghe('Cô đang nghe ra…');
+    const m=await new Promise(r=>{cho.set(id,r);w.postMessage({id,am,ung:cauCoThe(),so:h==='so'},[am.buffer])});
+    mic.ban=false;if(!mic.mode)return;const k=m.khop,tu=(m.text||'').split(' ').length;
+    if(luc||tieng||Date.now()-tiengTat<900){if(laTiengCo(m.text||'')||(k&&m.text&&laTiengCo(k.cau)&&k.lech>=1)){nghe('Đang nghe. '+goiY());return}}
+    if(k&&(k.lech<1||(k.hon>=2.5&&k.lech<=(k.hon>=7?12:8)+1.5*k.cau.split(' ').length)))return xong(k.lam,k.cau);
+    if(dang||luc){const x=m.text||'';if(tu>=3&&(HOI.test(x)||KHO.test(x)))return xong(x,x);nghe('Đang nghe. '+goiY());return}// tiếng ồn, không phải lời hỏi
+    if(h==='so'&&m.so&&!/^(và|phẩy)|(bằng|phẩy|và)$/.test(m.so)&&NGHE.so(m.so).length&&!/sao|gì|không hiểu|cô ơi/.test(m.text))return xong(m.so,m.so);
+    const laHoi=/(^| )(vì sao|tại sao|sao|gì|không hiểu|cô ơi|thế nào|là gì|giải thích|giúp|lấy đâu)( |$)/.test(m.text||'');
+    if(m.text&&(!h||laHoi)&&(tu>1||mic.mode==='cau'))return xong(m.text,m.text);
+    nghe('Cô nghe chưa rõ, em nói lại nhé. '+goiY());if(mic.mode==='cau')hetGio=setTimeout(()=>{if(mic.mode==='cau'){const l=phatLai;phatLai=false;tatMic().then(()=>{if(l)playSegs()})}},12000);
+    function xong(c,hien){
+      if(mic.mode==='cau')tatMic(true).then(()=>{mic.mode=null;veMic();const r=hieuLoi(c,true,hien);if(!r&&phatLai)playSegs();phatLai=false});else hieuLoi(c,false,hien)}
+  }
+  mic.nghe=async()=>{
+    try{luong=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){throw{code:e?.name==='NotFoundError'?'khongmic':'chuacho'}}
+    ac=new AudioContext({sampleRate:16000});ac.resume();await nap();if(!mic.mode){mic.tat();throw{code:'dung'}}
+    const vao=ac.createMediaStreamSource(luong),p=ac.createScriptProcessor(1024,1,1);let nen=.004,noi=0,im=0,truoc=[],am=null;
+    p.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0).slice();let n=0;for(const v of x)n+=v*v;n=Math.sqrt(n/x.length);const to=n>Math.max(.009,nen*3);
+      if(!am){if(!to)nen=nen*.95+n*.05;noi=to?noi+1:0;truoc.push(x);if(truoc.length>7)truoc.shift();if(noi>=2){am=truoc;truoc=[];im=0;clearTimeout(hetGio);mic.ban=true;nghe('Đang nghe em nói…')}}
+      else{am.push(x);im=to?0:im+1;if(im>=11||am.length>190){const d=new Float32Array(am.length*1024);am.forEach((b,i)=>d.set(b,i*1024));am=null;noi=0;if(im<11)nen=Math.max(nen,n*.5);hieuAm(d)}}};
+    const cam=ac.createGain();cam.gain.value=0;vao.connect(p);p.connect(cam);cam.connect(ac.destination);nghe('Đang nghe. '+goiY());
+  };
+  mic.tat=async()=>{luong?.getTracks().forEach(t=>t.stop());luong=null;const c=ac;ac=null;await c?.close().catch(()=>{})};
+  addEventListener('pagehide',()=>mic.tat());mic.ro=mic.may=true;veMic();
 }
 // Trên trang web thường: dùng bộ nghe có sẵn của trình duyệt.
 function micWeb(){
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return;let r=null,muon=false;
   mic.nghe=()=>new Promise((ok,loi)=>{muon=true;const chay=()=>{r=new R();r.lang='vi-VN';r.continuous=r.interimResults=true;let chet=false;
-    r.onstart=()=>ok();r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)chuMoi(e.results[i][0].transcript,e.results[i].isFinal)};
+    r.onstart=()=>{ok();nghe('Đang nghe. '+goiY())};r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)chuMoi(e.results[i][0].transcript,e.results[i].isFinal)};
     r.onerror=e=>{if(!['no-speech','aborted'].includes(e.error)){chet=true;muon=false;const err={code:/not-allowed|service/.test(e.error)?'not_granted':e.error==='language-not-supported'?'unavailable':'loi'};loi(err);if(mic.mode){mic.mode=null;veMic();nghe(err.code==='not_granted'?'Mic chưa được phép. Em cho phép mic trong trình duyệt nhé.':'Mic bị ngắt. Em bật lại nhé.')}}};
     r.onend=()=>{if(muon&&!chet)setTimeout(()=>muon&&chay(),250)};try{r.start()}catch(e){loi({code:'loi'})}};chay()});
   mic.tat=async()=>{muon=false;try{r?.stop()}catch{}};mic.ro=true;$('ghichu').hidden=false;veMic();
@@ -302,6 +363,6 @@ if(!window.claude)micWeb();
 (async()=>{const c=window.claude;if(!c?.use)return;
   c.use('tts').then(t=>{tts=t;veGiong()}).catch(()=>{});
   c.use('sample').then(s=>sample=s).catch(()=>{});
-  c.use('dictation').then(d=>d&&micClaude(d)).catch(()=>{});
+  micMay();
 })();
 }

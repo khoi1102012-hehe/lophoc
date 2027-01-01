@@ -1,0 +1,3 @@
+nghe/*.onnx
+nghe/ort.*
+nghe/tokens.txt

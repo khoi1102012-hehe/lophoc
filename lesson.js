@@ -15,7 +15,7 @@ const HPT=[
  ['Nghiệm: cặp (x; y) đúng <b>cả hai</b> dòng','Nghiệm của hệ là cặp số x, y làm đúng cả hai dòng cùng lúc. Chỉ đúng một dòng thì chưa phải.'],
  ['Thử (4; 3): 2·4 + 3 = 11, 4 + 3 = 7','Thử x bằng bốn, y bằng ba. Dòng trên ra mười một, dòng dưới ra bảy. Đúng cả hai, nên đó là nghiệm.']],
  ask:['Cặp nào là nghiệm của hệ '+sys('x + y = 5','x − y = 1'),'Đến lượt em. Cặp nào là nghiệm của hệ trên bảng?'],
- pick:['(2; 3)','(3; 2)','(4; 1)'],ok:1,hint:'Em thay từng cặp vào cả hai dòng. Số đứng trước là x, số đứng sau là y.',sol:'Cặp (3; 2): 3 + 2 = 5 và 3 − 2 = 1, đúng cả hai dòng.'},
+ pick:['(2; 3)','(3; 2)','(4; 1)'],noi:[['hai ba','hai và ba'],['ba hai','ba và hai'],['bốn một','bốn và một']],ok:1,hint:'Em thay từng cặp vào cả hai dòng. Số đứng trước là x, số đứng sau là y.',sol:'Cặp (3; 2): 3 + 2 = 5 và 3 − 2 = 1, đúng cả hai dòng.'},
 {t:'Cách 1: cộng hoặc trừ hai dòng',segs:[
  [sys('2x + y = 11','x + y = 7'),'Cách thứ nhất là phương pháp cộng đại số. Mục tiêu là làm một chữ biến mất.'],
  ['Hai dòng đều có <b>+y</b>, nên ta <b>trừ</b>','Cả hai dòng đều có cộng y. Giống dấu thì ta lấy dòng trên trừ dòng dưới.'],
@@ -28,7 +28,7 @@ const HPT=[
  ['Mất một chữ thì chỉ còn tìm một số','Khi chỉ còn một chữ, bài trở về phương trình em đã biết làm.']],check:1},
 {t:'Em thử: cộng hay trừ?',segs:[[sys('x + y = 9','x − y = 3'),'Em nhìn hệ này nhé. Dòng trên có cộng y, dòng dưới có trừ y.']],
  ask:['Để y biến mất, ta làm gì?','Muốn làm y biến mất thì em cộng hay trừ hai dòng?'],
- pick:['Cộng hai dòng','Trừ hai dòng'],ok:0,hint:'+y và −y là khác dấu. Khác dấu thì sao nhỉ?',sol:'Khác dấu thì cộng: y + (−y) = 0, còn lại 2x = 12.'},
+ pick:['Cộng hai dòng','Trừ hai dòng'],noi:[['cộng','cộng hai dòng','ta cộng'],['trừ','trừ hai dòng','ta trừ']],ok:0,hint:'+y và −y là khác dấu. Khác dấu thì sao nhỉ?',sol:'Khác dấu thì cộng: y + (−y) = 0, còn lại 2x = 12.'},
 {t:'Em giải nốt',segs:[[sys('x + y = 9','x − y = 3'),'Vẫn hệ lúc nãy. Cộng hai dòng lại, em được hai x bằng mười hai.'],['2x = 12','Giờ em tự tìm x, rồi thay vào dòng trên để tìm y.']],
  ask:['x = ?   y = ?','Em điền x và y vào ô nhé.'],xy:[6,3],hint:'x là 12 chia 2. Có x rồi thì y = 9 − x.',sol:'x = 12 : 2 = 6, y = 9 − 6 = 3.'},
 {t:'Cách 2: thế',segs:[
@@ -52,7 +52,7 @@ const HPT=[
  [sys('2x + y = 7','2x − 3y = 3'),'Đây là chỗ nhiều bạn mất điểm nhất. Hai dòng đều có hai x nên ta trừ.'],
  ['y − <i>(−3y)</i>','Phần y: lấy y trừ đi âm ba y. Em để âm ba y trong ngoặc.'],
  ['Trừ một số âm là <b>cộng</b>','Trừ một số âm thì thành cộng.']],
- ask:['y − (−3y) = ?','Vậy y trừ âm ba y bằng bao nhiêu?'],pick:['−2y','2y','4y'],ok:2,hint:'Trừ một số âm thành cộng: y + 3y.',sol:'y + 3y = 4y. Khi đó 4y = 7 − 3 = 4, nên y = 1, x = 3.'},
+ ask:['y − (−3y) = ?','Vậy y trừ âm ba y bằng bao nhiêu?'],pick:['−2y','2y','4y'],noi:[['trừ hai y','âm hai y'],['hai y'],['bốn y']],ok:2,hint:'Trừ một số âm thành cộng: y + 3y.',sol:'y + 3y = 4y. Khi đó 4y = 7 − 3 = 4, nên y = 1, x = 3.'},
 {t:'Bài cuối: gà và chó',segs:[
  ['Gà và chó: 10 con, 28 chân','Bài cuối giống dạng trong đề thi. Có mười con vừa gà vừa chó, đếm được hai mươi tám chân.'],
  ['x là số gà, y là số chó','Gọi x là số gà, y là số chó.'],
@@ -96,7 +96,7 @@ const HINH=[
  ['cos = kề : huyền','Cos bằng kề chia huyền.'],
  ['tan = đối : kề','Tan bằng đối chia kề.']],
  ask:['Biết <b>kề</b> CA, tìm <b>đối</b> CB. Dùng gì?','Em biết cạnh kề, cần tìm cạnh đối. Em dùng công thức nào?'],
- pick:['sin','cos','tan'],ok:2,hint:'Tìm công thức có cả đối và kề.',sol:'tan A = CB : CA, nên CB = CA · tan A.'},
+ pick:['sin','cos','tan'],noi:[['sin','dùng sin'],['cos','cốt','dùng cos','dùng cốt'],['tan','tang','dùng tan','dùng tang']],ok:2,hint:'Tìm công thức có cả đối và kề.',sol:'tan A = CB : CA, nên CB = CA · tan A.'},
 {t:'Câu 4: bấm máy',fig:F4,segs:[
  ['a) CB = CA · tan A = 80 · tan 55°','Câu a. C B bằng C A nhân tan A, tức là tám mươi nhân tan năm mươi lăm độ.'],
  ['b) cos A = CA : AB','Câu b cần cạnh huyền A B. Ta đã biết cạnh kề, nên dùng cos.'],
@@ -120,7 +120,7 @@ const HINH=[
  ['MD là tiếp tuyến → góc ODM = <b>90°</b>','M D cũng là tiếp tuyến, nên góc O D M bằng chín mươi độ.'],
  ['Còn điểm I thì sao?','Còn lại điểm I, trung điểm của A B.']],
  ask:['Vì sao góc OIM = 90°?','Theo em, vì sao góc O I M cũng bằng chín mươi độ?'],
- pick:['I là trung điểm của dây AB không qua O','MI là tiếp tuyến','OI là bán kính'],ok:0,hint:'I không nằm trên đường tròn (O). Em nhớ tính chất đường nối tâm với trung điểm của dây nhé.',sol:'Đường nối tâm O với trung điểm I của dây AB (không qua O) thì vuông góc với AB. M nằm trên đường thẳng AB nên góc OIM = 90°.'},
+ pick:['I là trung điểm của dây AB không qua O','MI là tiếp tuyến','OI là bán kính'],noi:[['trung điểm','i là trung điểm','vì i là trung điểm','i là trung điểm của dây a b'],['tiếp tuyến','m i là tiếp tuyến'],['bán kính','o i là bán kính']],ok:0,hint:'I không nằm trên đường tròn (O). Em nhớ tính chất đường nối tâm với trung điểm của dây nhé.',sol:'Đường nối tâm O với trung điểm I của dây AB (không qua O) thì vuông góc với AB. M nằm trên đường thẳng AB nên góc OIM = 90°.'},
 {t:'Câu 5a: chép vào vở',fig:F5a,segs:[
  ['MC, MD là tiếp tuyến của (O) nên góc OCM = góc ODM = 90°','Em trình bày như sau. M C, M D là tiếp tuyến, nên hai góc O C M và O D M bằng chín mươi độ.'],
  ['OA = OB, I là trung điểm AB nên OI ⊥ AB, góc OIM = 90°','Tam giác O A B cân tại O, I là trung điểm A B, nên O I vuông góc A B. Suy ra góc O I M bằng chín mươi độ.'],
@@ -141,12 +141,12 @@ const HINH=[
  ['Viên phân: phần giữa dây AB và cung nhỏ AB','Hình viên phân là phần tô vàng, nằm giữa dây A B và cung nhỏ A B.'],
  ['S quạt = π · 6² · 120/360 = <b>12π</b>','Hình quạt O A B chiếm một trăm hai mươi trên ba trăm sáu mươi hình tròn. Diện tích là mười hai pi.'],
  ['S tam giác OAB = ½ · OI · AB = ½ · 3 · 6√3 = <b>9√3</b>','Tam giác O A B có đường cao O I bằng ba, đáy A B bằng sáu căn ba. Diện tích là chín căn ba.']],
- ask:['S viên phân = ?','Nhìn hình, từ hình quạt ta phải làm gì để còn lại viên phân?'],pick:['12π + 9√3','12π − 9√3','36π − 9√3'],ok:1,hint:'Lấy miếng quạt, cắt bỏ phần tam giác đi.',sol:'S = 12π − 9√3 ≈ 22,11 cm².'},
+ ask:['S viên phân = ?','Nhìn hình, từ hình quạt ta phải làm gì để còn lại viên phân?'],pick:['12π + 9√3','12π − 9√3','36π − 9√3'],noi:[['mười hai pi cộng chín căn ba'],['mười hai pi trừ chín căn ba'],['ba mươi sáu pi trừ chín căn ba']],ok:1,hint:'Lấy miếng quạt, cắt bỏ phần tam giác đi.',sol:'S = 12π − 9√3 ≈ 22,11 cm².'},
 {t:'Câu 5c: kéo thử điểm M',fig:F5c,move:1,segs:[
  ['Kéo thanh trượt dưới hình để M chạy','Câu c khó nhất đề. Trước khi chứng minh, em kéo thanh trượt để M chạy xem sao.'],
  ['Đường hồng CD luôn qua <b>K</b>, K nằm trên tia OI','Đường màu hồng là C D. Nó xoay, nhưng lúc nào cũng đi qua điểm K trên tia O I.'],
  ['Cần chứng tỏ: <b>OK không đổi</b>','Vậy chỉ cần chứng tỏ độ dài O K không đổi. K nằm trên tia cố định, cách O một khoảng cố định, thì K đứng yên.']],
- ask:['M chạy thì độ dài nào thay đổi?','Khi M di chuyển, độ dài nào trong ba độ dài này thay đổi?'],pick:['OI','R','OM'],ok:2,hint:'AB cố định nên I cố định. Đường tròn cũng cố định.',sol:'OM thay đổi vì M chạy. Còn OI và R cố định, nên ta sẽ tính OK theo OI và R.'},
+ ask:['M chạy thì độ dài nào thay đổi?','Khi M di chuyển, độ dài nào trong ba độ dài này thay đổi?'],pick:['OI','R','OM'],noi:[['o i'],['r','bán kính r'],['o m','ô em mờ']],ok:2,hint:'AB cố định nên I cố định. Đường tròn cũng cố định.',sol:'OM thay đổi vì M chạy. Còn OI và R cố định, nên ta sẽ tính OK theo OI và R.'},
 {t:'Câu 5c: chứng minh',fig:F5c,move:1,segs:[
  ['CD cắt OM tại H, cắt tia OI tại K','Đặt tên trước: C D cắt O M tại H, và cắt tia O I tại K.'],
  ['OC = OD, MC = MD → OM ⊥ CD tại H','O C bằng O D, M C bằng M D, nên O M là trung trực của C D. Vậy O M vuông góc C D tại H.'],

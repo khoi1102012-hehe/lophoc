@@ -1,0 +1,2 @@
+- `ort.js`, `ort.wasm`: onnxruntime-web 1.30.0, Microsoft, giấy phép MIT.
+- `encoder.onnx`, `decoder.onnx`, `joiner.onnx`, `tokens.txt`: mô hình Zipformer-30M-RNNT-6000h của hynt (https://huggingface.co/hynt/Zipformer-30M-RNNT-6000h), bản ONNX int8 do dự án k2-fsa/sherpa-onnx phát hành. Xem giấy phép ở trang của tác giả.
