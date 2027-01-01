@@ -14,6 +14,7 @@ Bài giảng tương tác, chọn bài ở góc trên hoặc mở thẳng bằng
 - `index.html`: giao diện
 - `lesson.js`: nội dung bài học và câu hỏi
 - `teacher.js`: cô giáo đi lại, viết bảng, vẽ hình, chỉ bảng
+- `voice.js`: hiểu câu trả lời bằng giọng nói
 - `app.js`: điều khiển bài giảng, camera, nhắc nhở
 - `vision/`: thư viện và mô hình MediaPipe của Google (giấy phép Apache 2.0)
 
