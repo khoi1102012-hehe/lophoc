@@ -18,6 +18,7 @@ Bài giảng tương tác, chọn bài ở góc trên hoặc mở thẳng bằng
 - `app.js`: điều khiển bài giảng, camera, nhắc nhở
 - `doc.js`: bảng cách đọc chữ cái, ký hiệu, số, đơn vị
 - `van.js`: bài Ngữ văn, câu hỏi mở chấm theo barem
+- `van2.js`: đề cuối kì 1 Văn 9 Hà Nội 2026-2027
 - `nao.js`: soạn lời hỏi Claude từ câu học sinh nói và đọc quyết định của cô
 - `nghe/`: AI nghe tiếng Việt chạy trên máy. Các file mô hình lớn chỉ nằm ở bản trên claude.ai, nguồn ghi trong `nghe/LICENSES.md`
 - `vision/`: thư viện và mô hình MediaPipe của Google (giấy phép Apache 2.0)

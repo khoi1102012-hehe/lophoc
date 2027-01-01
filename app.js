@@ -20,7 +20,7 @@ function veBang(){const luu=()=>{try{localStorage.cachdoc=JSON.stringify(DOC.SUA
       i.onchange=()=>{const v=i.value.trim();if(v&&v!==ds[k])DOC.SUA[k]=v;else{delete DOC.SUA[k];i.value=ds[k]}luu()};
       n.onclick=()=>{hush();speak('Cô đọc là: '+DOC.d(k)+'.')};r.append(b,i,n);return r}));return[h,g]}))}
 $('cachdoc').onclick=()=>{if(playing)pause();else hush();if(after)acts([['Học tiếp',playSegs,1]]);veBang();$('hopdoc').showModal()};
-$('xemvb').onclick=()=>{if(playing)pause();if(after&&!hoi)acts([['Học tiếp',playSegs,1]]);$('tenvb').textContent=L.tacgia;$('vb').textContent=L.nguon;$('tukho').textContent=L.chu.map(x=>x.join(': ')).join('\n');$('hopvb').showModal()};
+$('xemvb').onclick=()=>{if(playing)pause();if(after&&!hoi)acts([['Học tiếp',playSegs,1]]);$('tenvb').textContent=L.tacgia;$('vb').textContent=L.trich||L.nguon;$('linkvb').hidden=!L.link;if(L.link)$('linkvb').firstChild.href=L.link;$('tukho').textContent=L.chu.map(x=>x.join(': ')).join('\n');$('hopvb').showModal()};
 $('vbxong').onclick=()=>$('hopvb').close();
 $('docxong').onclick=()=>$('hopdoc').close();$('hopdoc').onclose=hush;
 $('doclai').onclick=()=>{for(const k in DOC.SUA)delete DOC.SUA[k];try{delete localStorage.cachdoc}catch{}veBang()};
@@ -292,7 +292,7 @@ addEventListener('pagehide',()=>{hush();stream?.getTracks().forEach(t=>t.stop())
 
 function open(){
   run++;hush();nudged=null;after=null;started=false;tries=0;chat.length=0;
-  L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;$('xemvb').hidden=!L.nguon;$('tenlop').textContent='Lớp học '+(L.mon||'Toán')+' 9';
+  L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;$('xemvb').hidden=!L.nguon;$('xemvb').textContent=L.nutvb||'Xem cả đoạn';$('tenlop').textContent='Lớp học '+(L.mon||'Toán')+' 9';
   const o=store.get();step=Math.min(o.step|0,LESSON.length-1);score=o.score||{};setPlay(false);
   dots();head(true);LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
   say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
