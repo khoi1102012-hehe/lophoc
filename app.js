@@ -20,6 +20,8 @@ function veBang(){const luu=()=>{try{localStorage.cachdoc=JSON.stringify(DOC.SUA
       i.onchange=()=>{const v=i.value.trim();if(v&&v!==ds[k])DOC.SUA[k]=v;else{delete DOC.SUA[k];i.value=ds[k]}luu()};
       n.onclick=()=>{hush();speak('Cô đọc là: '+DOC.d(k)+'.')};r.append(b,i,n);return r}));return[h,g]}))}
 $('cachdoc').onclick=()=>{if(playing)pause();else hush();if(after)acts([['Học tiếp',playSegs,1]]);veBang();$('hopdoc').showModal()};
+$('xemvb').onclick=()=>{if(playing)pause();if(after&&!hoi)acts([['Học tiếp',playSegs,1]]);$('tenvb').textContent=L.tacgia;$('vb').textContent=L.nguon;$('tukho').textContent=L.chu.map(x=>x.join(': ')).join('\n');$('hopvb').showModal()};
+$('vbxong').onclick=()=>$('hopvb').close();
 $('docxong').onclick=()=>$('hopdoc').close();$('hopdoc').onclose=hush;
 $('doclai').onclick=()=>{for(const k in DOC.SUA)delete DOC.SUA[k];try{delete localStorage.cachdoc}catch{}veBang()};
 // Tốc độ nói: [tên, tốc độ giọng, nghỉ giữa hai câu (ms)]
@@ -87,7 +89,13 @@ const KHEN=['Chính xác! Em làm tốt lắm.','Chuẩn luôn! Cô biết em l�
 let tries=0;
 function quiz(){
   const s=LESSON[step];lastInput=Date.now();hinted=false;CO.mood('ask');
-  if(s.pick)acts(s.pick.map((p,i)=>[p,()=>mark(i===s.ok,p)]),'chon');
+  if(s.mo){const f=document.createElement('form');f.id='mo';
+    f.innerHTML='<textarea id="am" rows="3" maxlength="1500" aria-label="Câu trả lời của em" placeholder="Em nói luôn, hoặc gõ vào đây"></textarea><button class="go">Gửi cô chấm</button>';
+    const xem=()=>{score[step]??=0;store.set({score});CO.write(chalk(s.sol),()=>true);tell('Cô cho em xem một cách trả lời nhé. '+s.sol);acts([['Tiếp tục',next,1]])};
+    f.onsubmit=e=>{e.preventDefault();const v=$('am').value.trim();if(v.length<2){say('Em viết vài chữ cũng được, cô đợi.');return}if(sample)coNghe(v,{go:1});else xem()};
+    const g=(t,lam)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=lam;f.append(b)};
+    g('Gợi ý',()=>{hinted=true;tell(s.hint)});g('Xem đáp án',xem);acts([f],'mo')}
+  else if(s.pick)acts(s.pick.map((p,i)=>[p,()=>mark(i===s.ok,p)]),'chon');
   else{
     const n=s.f||['x','y'],f=document.createElement('form');f.id='xy';f.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
     f.innerHTML=`<label>${n[0]} = <input id="ax" inputmode="text" autocomplete="off"></label><label>${n[1]} = <input id="ay" inputmode="text" autocomplete="off"></label><button class="go">Trả lời</button>`;
@@ -129,7 +137,7 @@ async function coNghe(cau,o={}){
   if(playing&&(o.go||HOI.test(cau)||KHO.test(cau))){pause();daDung=true}
   nghe('Cô nghe: "'+cau+'". Cô đang nghĩ…');
   const s=LESSON[step],h=chat.slice(-10);while(h.length&&h[0].role!=='user')h.shift();
-  const de=NAO.de({bai:L.name,phan:s,ds:LESSON.map(x=>x.t),buoc:step,dang:dang==='giang'&&daDung?'giang':dang,cau:cauDo,sai:tries,diem:Object.values(score).reduce((a,b)=>a+b,0),phut:Math.round((Date.now()-batDau)/6e4),cam:!!stream,nghe:o.nghe,go:o.go},cau);
+  const de=NAO.de({mon:L.mon,nguon:L.nguon,bai:L.name,phan:s,ds:LESSON.map(x=>x.t),buoc:step,dang:dang==='giang'&&daDung?'giang':dang,cau:cauDo,sai:tries,diem:Object.values(score).reduce((a,b)=>a+b,0),phut:Math.round((Date.now()-batDau)/6e4),cam:!!stream,nghe:o.nghe,go:o.go},cau);
   let p=null;const hien=x=>{if(!x.viec||x.viec==='bo_qua'||!x.noi)return;if(!p){if(playing){pause();daDung=true}bubble(cau,1);p=bubble('')}p.textContent=x.noi;$('log').scrollTop=1e6};
   let x;
   try{const r=await sample([...h,{role:'user',content:de}],{cache:false,signal:ac.signal,onText:({text})=>{if(ac===acHoi)hien(NAO.tach(text))}});
@@ -144,7 +152,7 @@ async function coNghe(cau,o={}){
 }
 function lam({viec,noi}){
   if(playing)pause();
-  const s=LESSON[step],cauHoi=hoi==='chon'||hoi==='so',hocTiep=()=>{if(after&&!playing)playSegs()};
+  const s=LESSON[step],cauHoi=['chon','so','mo'].includes(hoi),hocTiep=()=>{if(after&&!playing)playSegs()};
   if(viec==='dung'&&cauHoi)return mark(true,'',noi);
   CO.mood(viec==='sai'||cauHoi?'ask':'');
   if(viec==='sai'&&cauHoi){tries++;score[step]??=0;store.set({score})}
@@ -168,7 +176,7 @@ async function askTeacher(q,then,hien){
   let noi;asking=true;$('send').disabled=true;const p=bubble('Cô đang nghĩ…');
   const s=LESSON[step],strip=h=>h.replace(/<\/span><span>/g,' ; ').replace(/<[^>]+>/g,'');
   chat.push({role:'user',content:q});
-  const ctx=`Bạn là cô giáo dạy Toán lớp 9 ở Việt Nam, xưng "cô", gọi học sinh là "em". Học sinh học yếu, cần lời giải thích thật dễ, từng bước ngắn, ấm áp. Trả lời tối đa 120 chữ, tiếng Việt, chữ thường, không Markdown, không LaTeX. Tự kiểm tra phép tính trước khi trả lời. Với câu em chưa trả lời xong, gợi ý chứ đừng cho ngay đáp án. Nếu hỏi lạc đề, trả lời một câu rồi kéo về bài.\nĐang học phần "${s.t}". Trên bảng: ${[...s.segs,...(s.ask?[s.ask]:[])].map(x=>strip(x[0])).join(' | ')}.`+(resume?`\nCô đang giảng dở câu: "${list[seg]?.[1]||''}". Em vừa nói chen vào, trả lời đúng chỗ đó.`:'');
+  const ctx=`Bạn là cô giáo dạy ${L.mon||'Toán'} lớp 9 ở Việt Nam, xưng "cô", gọi học sinh là "em". Học sinh học yếu, cần lời giải thích thật dễ, từng bước ngắn, ấm áp. Trả lời tối đa 120 chữ, tiếng Việt, chữ thường, không Markdown, không LaTeX. Tự kiểm tra phép tính trước khi trả lời. Với câu em chưa trả lời xong, gợi ý chứ đừng cho ngay đáp án. Nếu hỏi lạc đề, trả lời một câu rồi kéo về bài.\nĐang học phần "${s.t}". Trên bảng: ${[...s.segs,...(s.ask?[s.ask]:[])].map(x=>strip(x[0])).join(' | ')}.`+(resume?`\nCô đang giảng dở câu: "${list[seg]?.[1]||''}". Em vừa nói chen vào, trả lời đúng chỗ đó.`:'');
   const h=chat.slice(-8);while(h[0].role!=='user')h.shift();
   const msgs=h.map((m,i)=>i?m:{role:'user',content:ctx+'\n\nHọc sinh: '+m.content});
   try{
@@ -284,7 +292,7 @@ addEventListener('pagehide',()=>{hush();stream?.getTracks().forEach(t=>t.stop())
 
 function open(){
   run++;hush();nudged=null;after=null;started=false;tries=0;chat.length=0;
-  L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;
+  L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;$('xemvb').hidden=!L.nguon;$('tenlop').textContent='Lớp học '+(L.mon||'Toán')+' 9';
   const o=store.get();step=Math.min(o.step|0,LESSON.length-1);score=o.score||{};setPlay(false);
   dots();head(true);LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
   say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
@@ -294,7 +302,7 @@ $('pickl').innerHTML=LESSONS.map(x=>`<option value="${x.id}">${x.name}</option>`
 $('pickl').onchange=e=>location.hash=e.target.value;
 addEventListener('hashchange',open);open();
 // ---------- trả lời bằng giọng nói ----------
-const nghe=t=>$('nghe').textContent=t,goiY=()=>({hieu:'Em nói: "hiểu rồi" hoặc "chưa hiểu".',chon:'Em nói "đáp án một", "đáp án hai", hoặc nói cách làm của em.',so:`Em nói, ví dụ: "${(LESSON[step].f||['x','y']).join(' bằng 5, ')} bằng 7", hoặc kể cách em làm.`})[hoi]||(playing?'Thấy khó chỗ nào, em cứ nói luôn.':'Em nói "tiếp tục", hoặc hỏi cô điều em muốn.');
+const nghe=t=>$('nghe').textContent=t,goiY=()=>({hieu:'Em nói: "hiểu rồi" hoặc "chưa hiểu".',chon:'Em nói "đáp án một", "đáp án hai", hoặc nói cách làm của em.',mo:'Em cứ trả lời bằng lời của em, nói hoặc gõ.',so:`Em nói, ví dụ: "${(LESSON[step].f||['x','y']).join(' bằng 5, ')} bằng 7", hoặc kể cách em làm.`})[hoi]||(playing?'Thấy khó chỗ nào, em cứ nói luôn.':'Em nói "tiếp tục", hoặc hỏi cô điều em muốn.');
 let doiHoi=false,cham=0;
 // Hiểu một câu học sinh vừa nói. Trả về true nếu đã làm gì đó.
 const KHO=/khó|(chưa|không|chả|chẳng|hổng) (hiểu|rõ|biết|kịp)|rối quá/;
@@ -378,7 +386,7 @@ function cauCoThe(){
   else if(!started)them('có camera','học có camera','có camera'),them('không camera','học không camera','không camera');
   else if(hoi==='hieu')them('hiểu rồi','hiểu rồi','em hiểu rồi','hiểu rồi ạ','dạ hiểu','rồi ạ','tiếp tục'),them('chưa hiểu','chưa hiểu','em chưa hiểu','em chưa hiểu lắm','không hiểu','giảng lại đi cô',...(sample?[]:['khó quá','khó quá cô ơi','em thấy khó']));
   else if(hoi==='chon'){const so=['một','hai','ba'];(LESSON[step].noi||[]).forEach((n,i)=>them('đáp án '+so[i],'đáp án '+so[i],'câu '+so[i],'số '+so[i],...n,...n.map(x=>'chọn '+x)));them('gợi ý','gợi ý','gợi ý đi cô')}
-  else if(hoi==='so')them('gợi ý','gợi ý','gợi ý đi cô','em không biết');
+  else if(hoi==='so'||hoi==='mo')them('gợi ý','gợi ý','gợi ý đi cô','em không biết');
   else them('tiếp tục','tiếp tục','tiếp đi cô','học tiếp','hiểu rồi','em hiểu rồi','rồi ạ');
   return c;
 }
