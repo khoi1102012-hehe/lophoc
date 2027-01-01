@@ -1,9 +1,8 @@
 {
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
-const store={get(){try{return JSON.parse(localStorage.hpt1||'{}')}catch{return{}}},set(o){try{localStorage.hpt1=JSON.stringify({...this.get(),...o})}catch{}}};
-const saved=store.get();
-let step=Math.min(saved.step|0,LESSON.length-1),score=saved.score||{},run=0,playing=false,seg=0,list=[],after=null,voiceOn=true,tts=null,sample=null,started=false,retry=null;
-const quizzes=LESSON.filter(s=>!s.check).length;
+let L=LESSONS[0],LESSON=L.steps;
+const store={get(){try{return JSON.parse(localStorage[L.key]||'{}')}catch{return{}}},set(o){try{localStorage[L.key]=JSON.stringify({...this.get(),...o})}catch{}}};
+let step=0,score={},run=0,playing=false,seg=0,list=[],after=null,voiceOn=true,tts=null,sample=null,started=false,retry=null;
 
 // ---------- giọng đọc ----------
 const viVoice=()=>window.speechSynthesis?.getVoices().find(v=>/^vi/i.test(v.lang));
@@ -23,7 +22,9 @@ function say(t,warn){$('txt').textContent=t;$('say').classList.toggle('warn',!!w
 function chalk(h){const p=document.createElement('p');p.innerHTML=h;$('board').append(p)}
 function acts(a){$('act').replaceChildren(...a.map(x=>{if(x instanceof Node)return x;const b=document.createElement('button');b.textContent=x[0];b.onclick=x[1];if(x[2])b.className='go';return b}))}
 function dots(){$('dots').innerHTML=LESSON.map((s,i)=>`<button class="${i===step?'now':i<step?'done':''}" title="${s.t}" aria-label="Phần ${i+1}: ${s.t}"></button>`).join('');[...$('dots').children].forEach((b,i)=>b.onclick=()=>go(i))}
-function head(){$('board').innerHTML=`<h3>${LESSON[step].t}</h3>`}
+function head(){const s=LESSON[step];
+  $('board').innerHTML=`<h3>${s.t}</h3>`+(s.fig?`<div id="fig"><div id="pic">${s.fig}</div>${s.move?'<label>Kéo để M chạy<input type="range" id="mx" min="90" max="190" value="140"></label>':''}</div>`:'');
+  if(s.move)$('mx').oninput=e=>$('pic').innerHTML=fig5('c',+e.target.value)}
 function setPlay(p){playing=p;$('play').textContent=p?'Tạm dừng':'Học tiếp';$('play').disabled=!started||(!p&&!after)}
 
 // Chạy lần lượt từng đoạn. Dừng giữa chừng thì học tiếp từ đúng đoạn đó.
@@ -57,11 +58,11 @@ function quiz(){
   const s=LESSON[step];lastInput=Date.now();hinted=false;
   if(s.pick)acts(s.pick.map((p,i)=>[p,()=>mark(i===s.ok,p)]));
   else{
-    const f=document.createElement('form');f.id='xy';f.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
-    f.innerHTML='<label>x = <input id="ax" inputmode="text" autocomplete="off"></label><label>y = <input id="ay" inputmode="text" autocomplete="off"></label><button class="go">Trả lời</button>';
+    const n=s.f||['x','y'],f=document.createElement('form');f.id='xy';f.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+    f.innerHTML=`<label>${n[0]} = <input id="ax" inputmode="text" autocomplete="off"></label><label>${n[1]} = <input id="ay" inputmode="text" autocomplete="off"></label><button class="go">Trả lời</button>`;
     f.onsubmit=e=>{e.preventDefault();const v=['ax','ay'].map(k=>$(k).value.trim().replace(',','.').replace('−','-'));
       if(v.some(x=>x===''||isNaN(x))){say('Em điền số vào cả hai ô nhé.');return}
-      mark(+v[0]===s.xy[0]&&+v[1]===s.xy[1],`x = ${v[0]}, y = ${v[1]}`)};
+      mark(v.every((x,i)=>Math.abs(x-s.xy[i])<.0051),`${n[0]} = ${v[0]}, ${n[1]} = ${v[1]}`)};
     acts([f]);$('ax').focus({preventScroll:true});
   }
 }
@@ -76,10 +77,10 @@ function mark(ok,ans){
   acts([['Em hiểu rồi, tiếp tục',next,1],['Giải thích chỗ em sai',()=>askTeacher(`Em trả lời "${ans}" nhưng sai. Cô chỉ giúp em sai ở bước nào ạ?`,()=>acts([['Tiếp tục',next,1]]))]]);
 }
 function finish(){
-  run++;const n=Object.values(score).reduce((a,b)=>a+b,0);
-  $('board').innerHTML=`<h3>Học xong rồi!</h3><p>Đúng ngay lần đầu: <b>${n}/${quizzes}</b> câu</p><p>Cùng dấu thì trừ, khác dấu thì cộng</p><p>Chưa khử được thì nhân trước</p><p>Trừ số âm thành cộng</p><p>Xong nhớ thay lại để kiểm tra</p>`;
+  run++;const quizzes=LESSON.filter(s=>!s.check).length,n=Object.values(score).reduce((a,b)=>a+b,0);
+  $('board').innerHTML=`<h3>Học xong rồi!</h3><p>Đúng ngay lần đầu: <b>${n}/${quizzes}</b> câu</p>${L.end.map(x=>`<p>${x}</p>`).join('')}`;
   setPlay(false);tell(n>=quizzes-1?'Giỏi lắm! Em nắm chắc bài này rồi.':'Em đã học hết bài. Mai em làm lại các câu còn sai nhé, sẽ nhớ hơn nhiều.');
-  acts([['Học lại từ đầu',()=>{score={};store.set({score});go(0)},1],['Cho em thêm bài tập',()=>askTeacher('Cô cho em 3 bài hệ phương trình từ dễ đến vừa, nghiệm nguyên, chưa cần đáp án ạ.')]]);
+  acts([['Học lại từ đầu',()=>{score={};store.set({score});go(0)},1],['Cho em thêm bài tập',()=>askTeacher(`Cô cho em 3 bài về ${L.topic}, từ dễ đến vừa, chưa cần đáp án ạ.`)]]);
 }
 // ---------- hỏi cô (Claude) ----------
 const chat=[];let asking=false;
@@ -88,7 +89,7 @@ async function askTeacher(q,then){
   if(asking)return;
   const resume=playing;if(playing)pause();
   bubble(q,1);
-  if(!sample){bubble('Cô chưa kết nối được để trả lời. Em mở trang trên claude.ai bằng tài khoản của em rồi thử lại nhé.');then?.();return}
+  if(!sample){bubble('Cô chưa kết nối được để trả lời. Phần Hỏi cô chỉ chạy khi em mở bài này trên claude.ai bằng đúng tài khoản của em.');then?.();return}
   asking=true;$('send').disabled=true;const p=bubble('Cô đang nghĩ…');
   const s=LESSON[step],strip=h=>h.replace(/<\/span><span>/g,' ; ').replace(/<[^>]+>/g,'');
   chat.push({role:'user',content:q});
@@ -149,7 +150,7 @@ async function camOn(){
   catch(e){$('cambtn').disabled=false;focus('Chưa dùng được camera');
     $('camtxt').textContent=e?.name==='NotFoundError'?'Máy này không có camera. Cô vẫn nhắc khi em rời trang.':'Camera chưa được phép ở đây. Em mở trang bằng trình duyệt Chrome trên máy tính, rồi bấm Cho phép. Nếu trang tự tải lại thì bấm Bật camera lần nữa.';return false}
   const v=$('vid');v.srcObject=stream;v.hidden=false;await v.play().catch(()=>{});
-  try{await loadAI()}catch(e){console.error(e);camOff();focus('Không tải được AI nhìn');$('camtxt').textContent='Không tải được phần theo dõi. Kiểm tra mạng rồi bấm Bật camera lại.';return false}
+  try{await loadAI()}catch(e){console.error(e);camOff();focus('Không tải được AI nhìn');$('camtxt').textContent='Không tải được phần theo dõi. Nếu đang mở link công khai trên claude.ai thì em đăng nhập đúng tài khoản của mình. Nếu không thì kiểm tra mạng rồi thử lại.';return false}
   if(!stream)return false;
   $('cambtn').disabled=false;$('cambtn').textContent='Tắt camera';recal();timer=setInterval(look,200);return true;
 }
@@ -199,9 +200,17 @@ $('replay').onclick=()=>{nudged=null;go(step)};
 $('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent='Giọng đọc: '+(voiceOn?'bật':'tắt');$('voice').setAttribute('aria-pressed',voiceOn);if(playing)playSegs();else hush()};
 addEventListener('pagehide',()=>{hush();stream?.getTracks().forEach(t=>t.stop())});
 
-dots();head();LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
-say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
-acts([['Học có camera',async()=>{acts([]);say('Em bấm Cho phép camera, rồi đợi cô tải phần theo dõi một chút.');const ok=await camOn();if(ok)go(step);else{say('Chưa bật được camera. Em xem hướng dẫn ở khung camera, hoặc cứ học không camera trước.');acts([['Thử lại camera',()=>camOn().then(o=>o&&go(step))],['Học không camera',()=>go(step),1]])}},1],['Học không camera',()=>go(step)]]);
+function open(){
+  run++;hush();nudged=null;after=null;started=false;tries=0;chat.length=0;
+  L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;
+  const o=store.get();step=Math.min(o.step|0,LESSON.length-1);score=o.score||{};setPlay(false);
+  dots();head();LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
+  say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
+  acts([['Học có camera',async()=>{if(stream){go(step);return}acts([]);say('Em bấm Cho phép camera, rồi đợi cô tải phần theo dõi một chút.');const ok=await camOn();if(ok)go(step);else{say('Chưa bật được camera. Em xem hướng dẫn ở khung camera, hoặc cứ học không camera trước.');acts([['Thử lại camera',()=>camOn().then(o=>o&&go(step))],['Học không camera',()=>go(step),1]])}},1],['Học không camera',()=>go(step)]]);
+}
+$('pickl').innerHTML=LESSONS.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+$('pickl').onchange=e=>location.hash=e.target.value;
+addEventListener('hashchange',open);open();
 (async()=>{const c=window.claude;if(!c?.use)return;
   c.use('tts').then(t=>tts=t).catch(()=>{});
   c.use('sample').then(s=>sample=s).catch(()=>{});

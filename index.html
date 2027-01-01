@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
-<title>Lớp học hệ phương trình</title>
-<meta name="claude:search" content="Bài giảng tương tác Toán 9 về hệ hai phương trình bậc nhất hai ẩn. Cô giáo hoạt hình giảng từng bước trên bảng xanh, dừng lại hỏi bài, giảng lại khi chưa hiểu, trả lời câu hỏi và nhắc khi người học mất tập trung qua camera. Interactive maths lesson, AI tutor, video bài giảng.">
+<title>Lớp học Toán 9</title>
+<meta name="claude:search" content="Bài giảng tương tác Toán 9, gồm bài hệ phương trình và bài tỉ số lượng giác, đường tròn có hình vẽ kéo được. Cô giáo hoạt hình giảng từng bước trên bảng xanh, dừng lại hỏi bài, giảng lại khi chưa hiểu, trả lời câu hỏi và nhắc khi người học mất tập trung qua camera. Interactive maths lesson, AI tutor, video bài giảng.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Patrick+Hand&display=swap">
 <style>
@@ -12,6 +12,13 @@ body{margin:0;color-scheme:dark;background:var(--deep);color:var(--chalk);font:1
 header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:14px max(16px,2.5vw)}
 h1{font-size:20px;line-height:1.2;margin:0;font-weight:800}
 h2{font-size:17px;margin:0 0 8px}
+.ttl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.ttl select{max-width:100%}
+#fig{float:right;width:min(48%,380px);margin:0 0 12px 18px}
+#fig svg{display:block;width:100%;max-height:400px;fill:none;stroke:var(--chalk);stroke-width:2;stroke-linejoin:round}
+#fig text{fill:var(--chalk);stroke:none;font-size:16px}#fig text.y{fill:var(--yellow)}#fig text.pk{fill:var(--pink)}
+#fig .dot{fill:var(--chalk);stroke:none}#fig .dot.pk{fill:var(--pink)}#fig line.pk{stroke:var(--pink)}#fig .y{stroke:var(--yellow)}#fig text{stroke:none!important}
+#fig .dash{stroke-dasharray:5 5;stroke-width:1.5}#fig .lake{fill:#3f86a8;stroke:none}#fig .seg{fill:var(--yellow);fill-opacity:.55;stroke:none}
+#fig label{display:block;font-size:20px}#fig input{width:100%;padding:0;background:none;accent-color:var(--yellow)}
 #dots{display:flex;gap:2px}
 #dots button{width:30px;min-height:44px;padding:0;background:none;border:0}
 #dots button::before{content:"";display:block;height:8px;margin:0 2px;border-radius:4px;background:#3c6b5b}
@@ -52,10 +59,11 @@ small{font-size:13px;color:var(--dim);display:block}
 .talk #mouth{animation:m .28s infinite alternate}@keyframes m{to{transform:scaleY(2.6)}}
 #mouth{transform-origin:105px 117px}
 @media(max-width:860px){main{display:block}#stage{min-height:460px;grid-template-columns:minmax(0,1fr) 120px}#board{font-size:23px;padding-right:0}#board h3{font-size:30px}aside{padding:18px 16px}}
+@media(max-width:640px){#board{grid-column:1/-1;padding-right:16px}#teacher{grid-column:2;width:84px}#fig{float:none;width:100%;max-width:300px;margin:0 auto 12px}}
 @media(max-width:480px){#stage{grid-template-columns:minmax(0,1fr) 84px}#dots button{width:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
-<header><h1>Lớp học hệ phương trình</h1><div id="dots" aria-label="Các phần của bài"></div></header>
+<header><div class="ttl"><h1>Lớp học Toán 9</h1><select id="pickl" aria-label="Chọn bài"></select></div><div id="dots" aria-label="Các phần của bài"></div></header>
 <main>
 <section id="stage">
   <div id="board" aria-live="polite"></div>

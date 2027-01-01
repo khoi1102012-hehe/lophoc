@@ -1,6 +1,9 @@
-# Lớp học hệ phương trình
+# Lớp học Toán 9
 
-Bài giảng tương tác Toán 9: giải hệ hai phương trình bậc nhất hai ẩn.
+Bài giảng tương tác, chọn bài ở góc trên hoặc mở thẳng bằng link:
+
+- `#he-phuong-trinh`: giải hệ hai phương trình bậc nhất hai ẩn
+- `#cau-4-5`: tỉ số lượng giác và đường tròn, giải Câu 4 và Câu 5 của đề ôn tập
 
 - Cô giáo giảng từng bước, dừng lại hỏi bài và giảng lại khi chưa hiểu.
 - Camera (không bắt buộc) nhận biết khi người học mất tập trung. Hình được xử lý ngay trên máy, không lưu và không gửi đi.
