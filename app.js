@@ -11,6 +11,17 @@ const NAM=/\bAn\b|nam ?minh|\bmale/i,NU=/ho[aà]i ?my|linh|female|google/i;
 let giong='';try{giong=localStorage.giongco||''}catch{}
 const mayVi=()=>(window.speechSynthesis?.getVoices()||[]).filter(v=>/^vi/i.test(v.lang)).sort((a,b)=>NU.test(b.name)-NU.test(a.name)||NAM.test(a.name)-NAM.test(b.name));
 const viVoice=()=>mayVi().find(v=>'m:'+v.name===giong)||mayVi()[0];
+// Bảng cách đọc: nghe thử từng dòng, sửa được, lưu trên máy này.
+try{Object.assign(DOC.SUA,JSON.parse(localStorage.cachdoc||'{}'))}catch{}
+function veBang(){const luu=()=>{try{localStorage.cachdoc=JSON.stringify(DOC.SUA)}catch{}};
+  $('bangdoc').replaceChildren(...Object.entries(DOC.BANG).flatMap(([ten,ds])=>{const h=document.createElement('h3'),g=document.createElement('div');h.textContent=ten;g.className='luoi';
+    g.append(...Object.keys(ds).map(k=>{const r=document.createElement('div'),b=document.createElement('b'),i=document.createElement('input'),n=document.createElement('button');
+      b.textContent=k;i.value=DOC.d(k);i.setAttribute('aria-label','Cách đọc '+k);i.maxLength=40;n.textContent='Nghe';n.setAttribute('aria-label','Nghe '+k);
+      i.onchange=()=>{const v=i.value.trim();if(v&&v!==ds[k])DOC.SUA[k]=v;else{delete DOC.SUA[k];i.value=ds[k]}luu()};
+      n.onclick=()=>{hush();speak('Cô đọc là: '+DOC.d(k)+'.')};r.append(b,i,n);return r}));return[h,g]}))}
+$('cachdoc').onclick=()=>{if(playing)pause();else hush();if(after)acts([['Học tiếp',playSegs,1]]);veBang();$('hopdoc').showModal()};
+$('docxong').onclick=()=>$('hopdoc').close();$('hopdoc').onclose=hush;
+$('doclai').onclick=()=>{for(const k in DOC.SUA)delete DOC.SUA[k];try{delete localStorage.cachdoc}catch{}veBang()};
 // Tốc độ nói: [tên, tốc độ giọng, nghỉ giữa hai câu (ms)]
 const TOC=[['Nói rất chậm',.7,1700],['Nói chậm',.82,1100],['Nói vừa',1,500],['Nói nhanh',1.2,250]];
 let toc=1;try{toc=TOC[localStorage.tocco]?+localStorage.tocco:1}catch{}
@@ -23,6 +34,7 @@ function veGiong(){const o=[...(tts?[['airy','Giọng Claude 1'],['glassy','Gi�
 window.speechSynthesis?.addEventListener?.('voiceschanged',()=>veGiong());
 function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();lanNoi++;if(tieng){tieng=false;tiengTat=Date.now()}CO.talk(false)}
 async function speak(text){
+  text=DOC.doc(text);// bảng viết AB, miệng cô đọc "a bê"
   const quiet=()=>wait(Math.max(2200,text.length*60/TOC[toc][1])),lan=++lanNoi;
   CO.talk(true);
   try{
@@ -288,7 +300,7 @@ let doiHoi=false,cham=0;
 const KHO=/khó|(chưa|không|chả|chẳng|hổng) (hiểu|rõ|biết|kịp)|rối quá/;
 const HOI=/(^| )(chậm|sao|gì|nào|đâu|hả|mấy|bao nhiêu|giải thích|ví dụ|giúp|nghĩa là|cô ơi|cô cho em|em hỏi|em muốn)( |$)/;
 // Mic có thể lọt tiếng cô: phần lớn chữ nghe được nằm trong câu cô vừa nói thì bỏ qua.
-function laTiengCo(text){const w=x=>x.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(Boolean),c=new Set(w(coNoi.join(' '))),t=w(text);return !t.length||t.filter(x=>c.has(x)).length/t.length>.65}
+function laTiengCo(text){const w=x=>x.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(Boolean),c=new Set(w(coNoi.join(' ')+' '+coNoi.map(DOC.doc).join(' '))),t=w(text);return !t.length||t.filter(x=>c.has(x)).length/t.length>.65}
 // Câu lệnh ngắn, rõ ý thì làm ngay cho nhanh. Mọi câu khác để Claude hiểu và quyết định.
 function lenhNgan(t,cau){
   if(/^(dạ |vâng |em |cô ơi |thôi )*(tiếp tục|học tiếp|dừng lại|tạm dừng|nghe lại|gợi ý|chậm lại|cô nói chậm (thôi|lại)|không phải|đúng rồi|cô ơi)( ạ| cô| đi)*$/.test(t))return true;

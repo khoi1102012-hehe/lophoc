@@ -29,14 +29,14 @@ function doc(text){
   // dấu trừ: đứng sau một số, chữ hay ngoặc đóng là "trừ", còn lại là "âm"
   t=t.replace(/(^|.)(\s*)[−-](\s*)(?=[\d\p{L}(√])/gsu,(m,a,s1,s2,i)=>{
     const am=m.includes('−');if(!am&&!(s1&&s2)&&!/\d/.test(t[i+m.length]||''))return m;// gạch nối như Py-ta-go
-    if(!am&&!s1&&/\p{L}/u.test(a))return m;
+    if(!am&&!s1&&/\p{L}/u.test(a)&&!(/\d/.test(t[i+m.length]||'')&&/(^|[^\p{L}])\p{L}$/u.test(t.slice(0,i+1))))return m;
     return a+(/[\p{L}\p{N})²³°π']/u.test(a)&&!(s1&&!s2&&!/[\d)²³π]/.test(a))?` ${d('−')} `:` ${d('− (số âm)')} `)});
   t=t.replace(/(\d|[A-Za-z]|\))\s*\/\s*(?=[\dA-Za-z(√])/g,(_,a)=>a+` ${/\d/.test(a)?d('/'):'trên'} `);
   t=t.replace(/\s:\s|(?<=\d):(?=\d)/g,` ${d(':')} `).replace(/[·×*÷]/g,c=>` ${d(c==='÷'?':':'×')} `);
   t=t.replace(/\^\s*/g,` ${d('^')} `);
   for(const k of['+','=','≈','≠','<','>','≤','≥','±','²','³','√','π','α','β','Δ','°','%','⊥','∥','∽','△','∠','∈','⇒','⇔'])t=t.split(k).join(` ${d(k)} `);
   // chữ cái đứng riêng hoặc tên điểm viết liền: AB, OK, x, 2y
-  t=t.replace(/(?<![\p{L}])([A-Z]{1,5})('*)(?![\p{L}])/gu,(_,w,p)=>' '+[...w].map(d).join(' ')+(p?(' '+d("'")).repeat(p.length):'')+' ');
+  t=t.replace(/(?<![\p{L}])((?:[A-Z]'*){1,5})(?![\p{L}])/gu,(_,w)=>' '+[...w].map(d).join(' ')+' ');
   t=t.replace(/(?<![\p{L}])([b-df-hj-np-tv-z])(')?(?![\p{L}])/gu,(_,w,p)=>' '+d(w.toUpperCase())+(p?' '+d("'"):'')+' ');
   t=t.replace(/(\d+)(?:[,.](\d+))?/g,(_,a,b)=>' '+so(a,b)+' ');
   t=t.replace(/;/g,',').replace(/[()[\]{}"“”|_*`]/g,' ').replace(/\s+/g,' ').replace(/ ([,.!?:])/g,'$1').replace(/,+/g,',').trim();
