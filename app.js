@@ -31,9 +31,10 @@ $('vbxong').onclick=()=>$('hopvb').close();
 $('docxong').onclick=()=>$('hopdoc').close();$('hopdoc').onclose=hush;
 $('doclai').onclick=()=>{for(const k in DOC.SUA)delete DOC.SUA[k];try{delete localStorage.cachdoc}catch{}veBang()};
 // Tốc độ nói: [tên, tốc độ giọng, nghỉ giữa hai câu (ms)]
-const TOC=[['Nói rất chậm',.7,1700],['Nói chậm',.82,1100],['Nói vừa',1,500],['Nói nhanh',1.2,250]];
-let toc=1;try{toc=TOC[localStorage.tocco]?+localStorage.tocco:1}catch{}
-function datToc(i){toc=Math.max(0,Math.min(TOC.length-1,i));$('toc').value=toc;try{localStorage.tocco=toc}catch{}}
+// [tên, tốc độ giọng, nghỉ giữa hai câu, nghỉ giữa hai cụm]. 0.7 là mức thấp nhất giọng Claude cho, muốn chậm nữa thì đọc từng cụm.
+const TOC=[['Chậm từng cụm',.7,2200,1000],['Nói rất chậm',.7,1700],['Nói chậm',.82,1100],['Nói vừa',1,500],['Nói nhanh',1.2,250]];
+let toc=2;try{const t=localStorage.tocdo??(localStorage.tocco?+localStorage.tocco+1:2);toc=TOC[t]?+t:2}catch{}// tocco: cách lưu cũ, chưa có mức từng cụm
+function datToc(i){toc=Math.max(0,Math.min(TOC.length-1,i));$('toc').value=toc;try{localStorage.tocdo=toc}catch{}}
 $('toc').replaceChildren(...TOC.map((t,i)=>new Option(t[0],i)));$('toc').value=toc;
 $('toc').onchange=e=>{datToc(+e.target.value);if(playing)playSegs()};
 const dungMay=()=>giong.startsWith('m:')&&!!viVoice();
@@ -41,14 +42,19 @@ function veGiong(){const o=[...(tts?[['airy','Giọng Claude 1'],['glassy','Gi�
   $('giong').hidden=o.length<1;$('giong').replaceChildren(...o.map(([v,t])=>new Option(t,v)));if(o.some(x=>x[0]===giong))$('giong').value=giong}
 window.speechSynthesis?.addEventListener?.('voiceschanged',()=>veGiong());
 function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();lanNoi++;if(tieng){tieng=false;tiengTat=Date.now()}CO.talk(false)}
+// Cắt lời thành cụm ngắn: ở dấu câu, rồi ở từ nối nếu cụm còn dài. Mỗi cụm ít nhất 3 chữ.
+const dem=t=>t.trim().split(/\s+/).length;
+function cum(text){
+  const gop=(a,min)=>a.reduce((r,x)=>{x=x.trim();if(x)r.length&&(dem(x)<min||dem(r.at(-1))<min)&&dem(r.at(-1))+dem(x)<=12?r[r.length-1]+=' '+x:r.push(x);return r},[]);
+  return gop(text.split(/(?<=[,.;:!?…])\s+/),3).flatMap(c=>dem(c)<=8?[c]:gop(c.split(/\s+(?=(?:và|thì|nên|nhưng|mà|để|rồi|vì|nếu|bằng|hoặc)\s)/),3))}
 async function speak(text){
   text=DOC.doc(text);// bảng viết AB, miệng cô đọc "a bê"
   const quiet=()=>wait(Math.max(2200,text.length*60/TOC[toc][1])),lan=++lanNoi;
   CO.talk(true);
   try{
     if(!voiceOn)await quiet();
-    else if(tts&&!dungMay()){tieng=true;try{await tts.speak(text.slice(0,1900),{voice:giong.startsWith('c:')?giong.slice(2):'airy',rate:TOC[toc][1]})}catch(e){if(e?.code==='not_granted')tts=null;if(lan===lanNoi){tieng=false;await quiet()}}}
-    else if(viVoice()){tieng=true;await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.rate=TOC[toc][1];u.pitch=NAM.test(u.voice.name)?1.55:1.1;u.onend=u.onerror=r;speechSynthesis.speak(u)})}
+    else if(tts&&!dungMay()){tieng=true;try{const nghi=TOC[toc][3],ds=nghi?cum(text.slice(0,1900)):[text.slice(0,1900)];for(let i=0;i<ds.length;i++){if(i)await wait(nghi);if(lan!==lanNoi)break;await tts.speak(ds[i],{voice:giong.startsWith('c:')?giong.slice(2):'airy',rate:TOC[toc][1]})}}catch(e){if(e?.code==='not_granted')tts=null;if(lan===lanNoi){tieng=false;await quiet()}}}
+    else if(viVoice()){tieng=true;const nghi=TOC[toc][3],ds=nghi?cum(text):[text];for(let i=0;i<ds.length;i++){if(i)await wait(nghi);if(lan!==lanNoi)break;await new Promise(r=>{const u=new SpeechSynthesisUtterance(ds[i]);u.voice=viVoice();u.lang='vi-VN';u.rate=TOC[toc][1];u.pitch=NAM.test(u.voice.name)?1.55:1.1;u.onend=u.onerror=r;speechSynthesis.speak(u)})}}
     else await quiet();
   }finally{if(lan===lanNoi){CO.talk(false);if(tieng){tieng=false;tiengTat=Date.now()}}}
 }
