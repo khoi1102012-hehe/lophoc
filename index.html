@@ -68,6 +68,11 @@ small{font-size:13px;color:var(--dim);display:block}
 @media(max-width:860px){main{display:block}#board{font-size:23px}#board h3{font-size:30px}aside{padding:18px 16px}}
 @media(max-width:640px){#board,#board.cohinh{display:block;min-height:0;padding:20px 16px 168px}#lines{max-width:none}#fig{width:100%;max-width:300px;margin:0 auto 12px}#board.cohinh{display:flex;flex-direction:column}#fig{order:1}#lines{order:2}}
 @media(max-width:480px){#dots button{width:22px}}
+.to header,.to #voice,.to #toc,.to #giong,.to #cachdoc,.to #bar small{display:none}
+.to main{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}.to #stage{flex:1}
+.to aside{position:fixed;top:0;left:0;width:320px;visibility:hidden;pointer-events:none;z-index:-1}
+.to #bar{padding-block:8px;position:sticky;bottom:0;background:var(--deep);z-index:2}.to #board{min-height:0}
+@media(min-width:861px){.to #board{font-size:clamp(27px,min(2.5vw,4.4vh),52px)}.to #board h3{font-size:1.33em}.to #lines{max-width:70%}.to .cohinh #lines{max-width:none}.to #say{font-size:clamp(17px,1.5vw,26px)}.to #mo textarea{font-size:1em}.to #fig svg{max-height:52vh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <header><div class="ttl"><h1 id="tenlop">Lớp học Toán 9</h1><select id="pickl" aria-label="Chọn bài"></select></div><div id="dots" aria-label="Các phần của bài"></div></header>
@@ -76,7 +81,7 @@ small{font-size:13px;color:var(--dim);display:block}
   <div id="room"><div id="board"></div><svg id="fx" role="img" aria-label="Cô giáo AI"></svg></div>
   <div id="say"><p id="txt" aria-live="polite"></p><div id="act"></div></div>
 </section>
-<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button><select id="toc" aria-label="Tốc độ cô nói"></select><select id="giong" aria-label="Chọn giọng cô" hidden></select><button id="xemvb" hidden>Xem cả đoạn</button><button id="cachdoc">Cách đọc</button><button id="ranh" aria-pressed="false" hidden>Mic luôn nghe: tắt</button><button id="mot" hidden>Nói một câu (phím cách)</button><p id="nghe" role="status"></p><small id="ghichu" hidden>Khi bật mic ở trang này, tiếng nói được trình duyệt gửi tới dịch vụ nhận giọng nói của nó để đổi thành chữ.</small></div>
+<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="to" aria-pressed="false">Phóng to</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button><select id="toc" aria-label="Tốc độ cô nói"></select><select id="giong" aria-label="Chọn giọng cô" hidden></select><button id="xemvb" hidden>Xem cả đoạn</button><button id="cachdoc">Cách đọc</button><button id="ranh" aria-pressed="false" hidden>Mic luôn nghe: tắt</button><button id="mot" hidden>Nói một câu (phím cách)</button><p id="nghe" role="status"></p><small id="ghichu" hidden>Khi bật mic ở trang này, tiếng nói được trình duyệt gửi tới dịch vụ nhận giọng nói của nó để đổi thành chữ.</small></div>
 <aside>
   <section><h2>Theo dõi tập trung</h2>
     <div id="cam"><span id="camtxt">Camera đang tắt. Hình được xử lý ngay trên máy em, không lưu và không gửi đi.</span><video id="vid" playsinline muted hidden></video></div>

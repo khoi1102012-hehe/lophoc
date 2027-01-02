@@ -20,6 +20,12 @@ function veBang(){const luu=()=>{try{localStorage.cachdoc=JSON.stringify(DOC.SUA
       i.onchange=()=>{const v=i.value.trim();if(v&&v!==ds[k])DOC.SUA[k]=v;else{delete DOC.SUA[k];i.value=ds[k]}luu()};
       n.onclick=()=>{hush();speak('Cô đọc là: '+DOC.d(k)+'.')};r.append(b,i,n);return r}));return[h,g]}))}
 $('cachdoc').onclick=()=>{if(playing)pause();else hush();if(after)acts([['Học tiếp',playSegs,1]]);veBang();$('hopdoc').showModal()};
+// Phóng to: bảng chiếm hết khung. Xin toàn màn hình thật; nơi nào không cho thì vẫn giữ bảng to trong khung.
+const phong=b=>{document.body.classList.toggle('to',b);$('to').textContent=b?'Thu nhỏ':'Phóng to';$('to').setAttribute('aria-pressed',b);scrollTo(0,0);dispatchEvent(new Event('resize'))};
+$('to').onclick=async()=>{const b=!document.body.classList.contains('to');phong(b);
+  try{if(b)await document.documentElement.requestFullscreen();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}};
+addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('to'))phong(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement&&!document.querySelector('dialog[open]')&&document.body.classList.contains('to'))phong(false)});
 $('xemvb').onclick=()=>{if(playing)pause();if(after&&!hoi)acts([['Học tiếp',playSegs,1]]);$('tenvb').textContent=L.tacgia;$('vb').textContent=L.trich||L.nguon;$('linkvb').hidden=!L.link;if(L.link)$('linkvb').firstChild.href=L.link;$('tukho').textContent=L.chu.map(x=>x.join(': ')).join('\n');$('hopvb').showModal()};
 $('vbxong').onclick=()=>$('hopvb').close();
 $('docxong').onclick=()=>$('hopdoc').close();$('hopdoc').onclose=hush;

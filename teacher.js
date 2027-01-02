@@ -24,7 +24,7 @@ const P={};for(const e of fx.querySelectorAll('[id]'))P[e.id]=e;
 let W=0,H=0,s=1,x=null,tx=0,face=-1,aim=null,pha=0,di=0,noi=false,mood='',moodEnd=0,last=0,h1=[40,-150],h2=[-34,-120];
 const rel=(a,b)=>{const r=room.getBoundingClientRect();return{x:a-r.left,y:b-r.top}};
 const small=()=>W<640;
-function size(){const r=room.getBoundingClientRect();W=r.width;H=r.height;s=small()?.5:cl(W/1000,.72,1);if(x===null)x=tx=W-80*s;tx=cl(tx,50*s,W-50*s)}
+function size(){const r=room.getBoundingClientRect();W=r.width;H=r.height;s=small()?.5:cl(W/1000,.72,document.body.classList.contains('to')?cl(H/480,.72,1.5):1);if(x===null)x=tx=W-80*s;tx=cl(tx,50*s,W-50*s)}
 const ro=new ResizeObserver(size);ro.observe(room);size();
 
 // ---------- chuyển động từng khung hình ----------
